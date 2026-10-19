@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:5014
+
+### Create a product
+
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Mechanical Keyboard",
+  "price": 89.99,
+  "stockQuantity": 25
+}
+
+### Get a product by ID
+# Replace the GUID after running the POST request.
+
+GET {{baseUrl}}/api/products/fc221fd8-8b3b-413a-a1bd-ebb0d3bbb6a9
+
+### Get a missing product
+
+GET {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
+
+### View the OpenAPI document
+
+GET {{baseUrl}}/openapi/v1.json
