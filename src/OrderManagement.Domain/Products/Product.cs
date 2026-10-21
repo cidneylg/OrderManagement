@@ -13,20 +13,9 @@ public sealed class Product
         decimal price,
         int stockQuantity)
     {
-        if(string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Product name is required", nameof(name));
-        }
-
-        if(price <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(price), "Product price must be greater than zero.");
-        }
-
-        if(stockQuantity < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(stockQuantity), "Stock quantity cannot be negative.");
-        }
+        ValidateName(name);
+        ValidatePrice(price);
+        ValidateStockQuantity(stockQuantity);
 
         Id = Guid.NewGuid();
         Name = name.Trim();
@@ -34,6 +23,49 @@ public sealed class Product
         StockQuantity = stockQuantity;
 
     }
+
+    public void Update(
+                    string name,
+                    decimal price,
+                    int stockQuantity)
+    {
+        ValidateName(name);
+        ValidatePrice(price);
+        ValidateStockQuantity(stockQuantity);
+
+        Name = name;
+        Price = price;
+        StockQuantity = stockQuantity;
+    }
     
+    private static void ValidateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException(
+                "Product name is required.",
+                nameof(name));
+        }
+    }
+
+    private static void ValidatePrice(decimal price)
+    {
+        if (price <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(price),
+                "Product price must be greater than zero.");
+        }
+    }
+
+    private static void ValidateStockQuantity(int stockQuantity)
+    {
+        if (stockQuantity < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(stockQuantity),
+                "Stock quantity cannot be negative.");
+        }
+    }
 
 }

@@ -26,4 +26,28 @@ internal sealed class MockProductRepository : IProductRepository
         return Task.FromResult(product);
     }
 
+    public Task<IReadOnlyList<Product>> GetAllProductsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Product> products = _products.ToList();
+
+        return Task.FromResult(products);
+    }
+
+    public async Task<Product?> GetProductForUpdateAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        return await GetProductByIdAsync(id, cancellationToken);
+    }
+
+    public void DeleteProduct(Product product)
+    {
+        _products.Remove(product);
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }

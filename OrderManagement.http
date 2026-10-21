@@ -14,11 +14,49 @@ Content-Type: application/json
 ### Get a product by ID
 # Replace the GUID after running the POST request.
 
-GET {{baseUrl}}/api/products/fc221fd8-8b3b-413a-a1bd-ebb0d3bbb6a9
+GET {{baseUrl}}/api/products/c4cb57e7-368b-4390-b021-1d7d23b100b8
 
 ### Get a missing product
 
 GET {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
+
+### List products
+
+GET {{baseUrl}}/api/products
+
+### Update an existing product
+
+PUT {{baseUrl}}/api/products/c4cb57e7-368b-4390-b021-1d7d23b100b8
+Content-Type: application/json
+
+{
+  "name": "Updated Mechanical Keyboard",
+  "price": 99.99,
+  "stockQuantity": 35
+}
+
+### Update a missing product
+
+PUT {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
+Content-Type: application/json
+
+{
+  "name": "Missing Product",
+  "price": 49.99,
+  "stockQuantity": 10
+}
+
+### Delete an existing product
+
+DELETE {{baseUrl}}/api/products/197707fe-8d79-41d4-b82a-3fff0cbf8229
+
+### Confirm the deleted product no longer exists
+
+GET {{baseUrl}}/api/products/197707fe-8d79-41d4-b82a-3fff0cbf8229
+
+### Delete a missing product
+
+DELETE {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
 
 ### View the OpenAPI document
 

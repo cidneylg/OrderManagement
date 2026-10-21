@@ -56,4 +56,43 @@ public sealed class ProductTest
         Assert.Throws<ArgumentOutOfRangeException>(action);
     }
 
+    [Fact]
+    public void Update_WithValidValues_UpdatesProduct()
+    {
+        // Arrange
+        var product = new Product(
+            "Mechanical Keyboard",
+            89.99m,
+            25);
+
+        // Act
+        product.Update(
+            "Wireless Keyboard",
+            69.99m,
+            30);
+
+        // Assert
+        Assert.Equal("Wireless Keyboard", product.Name);
+        Assert.Equal(69.99m, product.Price);
+        Assert.Equal(30, product.StockQuantity);
+    }
+
+    [Fact]
+    public void Update_WithInvalidPrice_ThrowsException()
+    {
+        // Arrange
+        var product = new Product(
+            "Mechanical Keyboard",
+            89.99m,
+            25);
+
+        // Act
+        var action = () => product.Update(
+            "Mechanical Keyboard",
+            0,
+            25);
+
+        // Assert
+        Assert.Throws<ArgumentOutOfRangeException>(action);
+    }
 }

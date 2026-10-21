@@ -4,6 +4,8 @@ using OrderManagement.Application.Products;
 using OrderManagement.Infrastructure.Persistence.Repositories;
 using OrderManagement.Application.Products.CreateProduct;
 using OrderManagement.Application.Products.GetProduct;
+using OrderManagement.Application.Products.UpdateProduct;
+using OrderManagement.Application.Products.DeleteProduct;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +22,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<GetProductByIdHandler>();
-
+builder.Services.AddScoped<GetAllProductsHandler>();
+builder.Services.AddScoped<UpdateProductHandler>();
+builder.Services.AddScoped<DeleteProductHandler>();
 
 var app = builder.Build();
 
