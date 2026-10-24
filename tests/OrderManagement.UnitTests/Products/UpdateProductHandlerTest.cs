@@ -1,5 +1,6 @@
 using OrderManagement.UnitTest.Mocks;
 using OrderManagement.Domain.Products;
+using OrderManagement.Application.Products;
 using OrderManagement.Application.Products.UpdateProduct;
 namespace OrderManagement.UnitTest.Products;
 
@@ -59,9 +60,12 @@ public class UpdateProductHandlerTest
             30);
 
         // Act
-        var response = await handler.HandleAsync(command);
+        //var response = await handler.HandleAsync(command);
 
         // Assert
-        Assert.Null(response);
+        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
+            () => handler.HandleAsync(command));
+
+        Assert.Equal(command.Id, exception.ProductId);
     }
 }

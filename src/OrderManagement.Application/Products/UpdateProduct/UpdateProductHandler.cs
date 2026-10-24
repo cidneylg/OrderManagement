@@ -11,7 +11,7 @@ public sealed class UpdateProductHandler
         _productRepository = productRepository;
     }
 
-    public async Task<ProductResponse?> HandleAsync(
+    public async Task<ProductResponse> HandleAsync(
         UpdateProductCommand command, 
         CancellationToken cancellationToken = default)
     {
@@ -21,7 +21,7 @@ public sealed class UpdateProductHandler
         
         if(product is null)
         {
-            return null;
+            throw new ProductNotFoundException(command.Id);
         }
 
         product.Update(

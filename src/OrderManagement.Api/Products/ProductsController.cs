@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using OrderManagement.Application.Common.Models;
+using OrderManagement.Application.Products;
 using OrderManagement.Application.Products.CreateProduct;
 using OrderManagement.Application.Products.DeleteProduct;
 using OrderManagement.Application.Products.GetProduct;
 using OrderManagement.Application.Products.UpdateProduct;
-using OrderManagement.Domain.Products;
 
 namespace OrderManagement.Api.Products
 {
@@ -16,19 +17,22 @@ namespace OrderManagement.Api.Products
         private readonly GetAllProductsHandler _getAllProductsHandler;
         private readonly UpdateProductHandler _updateProductHandler;
         private readonly DeleteProductHandler _deleteProductHandler;
+        private readonly ILogger<ProductsController> _logger;
 
         public ProductsController(
             CreateProductHandler createProductHandler,
             GetProductByIdHandler getProductByIdHandler,
             GetAllProductsHandler getAllProductsHandler,
             UpdateProductHandler updateProductHandler,
-            DeleteProductHandler deleteProductHandler)
+            DeleteProductHandler deleteProductHandler,
+            ILogger<ProductsController> logger)
         {
             _createProductHandler = createProductHandler;
             _getProductByIdHandler = getProductByIdHandler;
             _getAllProductsHandler = getAllProductsHandler;
             _updateProductHandler = updateProductHandler;
             _deleteProductHandler = deleteProductHandler;
+            _logger = logger;
         }
 
         [HttpPost]
@@ -44,6 +48,8 @@ namespace OrderManagement.Api.Products
 
             var response = await _createProductHandler.HandleAsync(command, cancellationToken);
 
+            _logger.LogInformation("Product {ProductId} was created.", response.Id);
+
             return CreatedAtAction(nameof(GetProductById), new {id = response.Id }, response);
         }
 
@@ -54,19 +60,28 @@ namespace OrderManagement.Api.Products
         {
             var response = await _getProductByIdHandler.HandleAsync(id, cancellationToken);
             
-            if (response is null)
-            {
-                return NotFound();
-            }
-
             return Ok(response);
         }
 
         [HttpGet]
-        [ProducesResponseType<IReadOnlyList<ProductResponse>>(StatusCodes.Status200OK)]
-        public async Task<ActionResult<IReadOnlyList<ProductResponse>>> GetAllProducts(CancellationToken cancellationToken)
+        [ProducesResponseType<PagedResponse<ProductResponse>>(StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResponse<ProductResponse>>> GetAllProducts(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string? search = null,
+            CancellationToken cancellationToken = default)
         {
-            var response = await _getAllProductsHandler.HandleAsync(cancellationToken);
+            pageNumber = Math.Max(pageNumber, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var query = new GetProductsQuery(
+                pageNumber,
+                pageSize,
+                search);
+
+            var response = await _getAllProductsHandler.HandleAsync(
+                query,
+                cancellationToken);
 
             return Ok(response);
         }
@@ -88,12 +103,9 @@ namespace OrderManagement.Api.Products
             var response = await _updateProductHandler.HandleAsync(
                 command,
                 cancellationToken);
-            
-            if(response is null)
-            {
-                return NotFound();
-            }
 
+            _logger.LogInformation("Product {ProductId} was update.", response.Id);
+            
             return Ok(response);
         }
 
@@ -104,14 +116,11 @@ namespace OrderManagement.Api.Products
             Guid id,
             CancellationToken cancellationToken = default)
         {
-            var response = await _deleteProductHandler.HandleAsync(
+            await _deleteProductHandler.HandleAsync(
                 id,
                 cancellationToken);
 
-            if (!response)
-            {
-                return NotFound();
-            }
+            _logger.LogInformation("Product {ProductId} was deeleted.", id);
 
             return NoContent();
         }

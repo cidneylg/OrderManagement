@@ -9,7 +9,7 @@ public sealed class DeleteProductHandler
         _productRespository = productRepository;
     }
 
-    public async Task<bool> HandleAsync(
+    public async Task HandleAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
@@ -19,14 +19,14 @@ public sealed class DeleteProductHandler
         
         if(product is null)
         {
-            return false;
+            throw new ProductNotFoundException(id);
         }
         
         _productRespository.DeleteProduct(product);
 
         await _productRespository.SaveChangesAsync(cancellationToken);
 
-        return true;
+        return;
         
     }
 }

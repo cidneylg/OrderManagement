@@ -34,6 +34,38 @@ internal sealed class MockProductRepository : IProductRepository
         return Task.FromResult(products);
     }
 
+    public Task<(IReadOnlyList<Product> Products, int TotalCount)> GetAllProductsPagedAsync(
+        int pageNumber,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        IEnumerable<Product> query = _products;
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(product => 
+                                product.Name.Contains(search.Trim(),
+                                StringComparison.OrdinalIgnoreCase));
+        }
+
+        var orderedProducts = query
+            .OrderBy(product => product.Name)
+            .ThenBy(product => product.Id)
+            .ToList();
+
+        var totalCount = orderedProducts.Count;
+
+        IReadOnlyList<Product> products =
+            orderedProducts
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+        return Task.FromResult((products, totalCount));
+        
+    } 
+
     public async Task<Product?> GetProductForUpdateAsync(
         Guid id,
         CancellationToken cancellationToken = default)

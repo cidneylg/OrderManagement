@@ -1,4 +1,6 @@
+using OrderManagement.Application.Common.Models;
 using OrderManagement.Application.Products.CreateProduct;
+using OrderManagement.Domain.Products;
 
 namespace OrderManagement.Application.Products.GetProduct;
 
@@ -10,16 +12,27 @@ public sealed class GetAllProductsHandler
     {
         _productRepository = productRepository;
     }
-    public async Task<IReadOnlyList<ProductResponse>> HandleAsync(
+    public async Task<PagedResponse<ProductResponse>> HandleAsync(
+        GetProductsQuery query,
         CancellationToken cancellationToken = default)
     {
-        var products = await _productRepository.GetAllProductsAsync(cancellationToken);
+        var result = await _productRepository.GetAllProductsPagedAsync(
+            query.PageNumber,
+            query.PageSize,
+            query.Search,
+            cancellationToken);
         
-        return products.Select(product => new ProductResponse(
-                                    product.Id,
-                                    product.Name,
-                                    product.Price,
-                                    product.StockQuantity))
-                                .ToList();
+        var items = result.Products.Select(product => new ProductResponse(
+                                                            product.Id,
+                                                            product.Name,
+                                                            product.Price,
+                                                            product.StockQuantity))
+                                                        .ToList();
+        
+        return new PagedResponse<ProductResponse>(
+            items,
+            query.PageNumber,
+            query.PageSize,
+            result.TotalCount);
     }
 }

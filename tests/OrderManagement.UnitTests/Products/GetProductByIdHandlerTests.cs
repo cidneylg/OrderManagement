@@ -1,3 +1,4 @@
+using OrderManagement.Application.Products;
 using OrderManagement.Application.Products.GetProduct;
 using OrderManagement.Domain.Products;
 using OrderManagement.UnitTest.Mocks;
@@ -42,9 +43,12 @@ public class GetProductByIdHandlerTests
         var missingProductId = Guid.NewGuid();
 
         // Act
-        var response = await handler.HandleAsync(missingProductId);
+        //var response = await handler.HandleAsync(missingProductId);
 
         // Assert
-        Assert.Null(response);
+        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
+            () => handler.HandleAsync(missingProductId));
+
+        Assert.Equal(missingProductId, exception.ProductId);
     }
 }

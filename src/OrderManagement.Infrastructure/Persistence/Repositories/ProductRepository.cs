@@ -46,6 +46,36 @@ public class ProductRepository : IProductRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<(IReadOnlyList<Product> Products, int TotalCount)> GetAllProductsPagedAsync(
+        int pageNumber,
+        int pagesize,
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Products
+                    .AsNoTracking()
+                    .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(product => 
+                                    EF.Functions.ILike(
+                                        product.Name,
+                                        $"%{search.Trim()}%"));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var products = await query
+                        .OrderBy(product => product.Name)
+                        .ThenBy(product => product.Id)
+                        .Skip((pageNumber - 1) * pagesize)
+                        .Take(pagesize)
+                        .ToListAsync(cancellationToken);
+
+        return (products, totalCount);
+    }
+
     public async Task<Product?> GetProductForUpdateAsync(Guid id,
         CancellationToken cancellationToken = default)
     {

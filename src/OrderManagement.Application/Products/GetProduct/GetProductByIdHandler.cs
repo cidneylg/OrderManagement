@@ -17,7 +17,7 @@ public sealed class GetProductByIdHandler
 
         if(product is null)
         {
-            return null;
+            throw new ProductNotFoundException(id);
         }
 
         return new ProductResponse(

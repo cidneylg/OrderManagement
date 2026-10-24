@@ -1,5 +1,6 @@
 using OrderManagement.Application.Products.DeleteProduct;
 using OrderManagement.Domain.Products;
+using OrderManagement.Application.Products;
 using OrderManagement.UnitTest.Mocks;
 
 namespace OrderManagement.UnitTest.Products;
@@ -22,11 +23,9 @@ public sealed class DeleteProductHandlerTest
         var handler = new DeleteProductHandler(repository);
 
         // Act
-        var deleted = await handler.HandleAsync(product.Id);
+        await handler.HandleAsync(product.Id);
 
         // Assert
-        Assert.True(deleted);
-
         var storedProduct = await repository.GetProductByIdAsync(
             product.Id);
 
@@ -39,12 +38,14 @@ public sealed class DeleteProductHandlerTest
         // Arrange
         var repository = new MockProductRepository();
         var handler = new DeleteProductHandler(repository);
-
+        var missingProductId = Guid.NewGuid();
         // Act
-        var deleted = await handler.HandleAsync(
-            Guid.NewGuid());
+        //var deleted = await handler.HandleAsync(Guid.NewGuid());
 
         // Assert
-        Assert.False(deleted);
+        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
+            () => handler.HandleAsync(missingProductId));
+
+        Assert.Equal(missingProductId, exception.ProductId);
     }
 }

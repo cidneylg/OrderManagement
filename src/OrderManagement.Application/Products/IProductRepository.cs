@@ -15,6 +15,12 @@ public interface IProductRepository
     Task<IReadOnlyList<Product>> GetAllProductsAsync(
         CancellationToken cancellationToken = default );
 
+    Task<(IReadOnlyList<Product> Products, int TotalCount)> GetAllProductsPagedAsync(
+        int pageNumber,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken = default);
+
     Task<Product?> GetProductForUpdateAsync(
         Guid id,
         CancellationToken cancellationToken = default);
