@@ -3,11 +3,11 @@ using OrderManagement.Infrastructure.Persistence;
 
 namespace OrderManagement.Api.HealthChecks;
 
-public sealed class PostgreSqlHealthCheck : IHealthCheck
+public sealed class SqlServerHealthCheck : IHealthCheck
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
-    public PostgreSqlHealthCheck(IServiceScopeFactory scopeFactory)
+    public SqlServerHealthCheck(IServiceScopeFactory scopeFactory)
     {
         _scopeFactory = scopeFactory;
     }
@@ -31,14 +31,14 @@ public sealed class PostgreSqlHealthCheck : IHealthCheck
 
             return canConnect
                 ? HealthCheckResult.Healthy(
-                    "PostgreSQL is available.")
+                    "SQL Server is available.")
                 : HealthCheckResult.Unhealthy(
-                    "PostgreSQL is unavailable.");
+                    "SQL Server is unavailable.");
         }
         catch (Exception exception)
         {
             return HealthCheckResult.Unhealthy(
-                "PostgreSQL health check failed.",
+                "SQL Server health check failed.",
                 exception);
         }
     }

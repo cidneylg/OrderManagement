@@ -59,7 +59,7 @@ public class ProductRepository : IProductRepository
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(product => 
-                                    EF.Functions.ILike(
+                                    EF.Functions.Like(
                                         product.Name,
                                         $"%{search.Trim()}%"));
         }

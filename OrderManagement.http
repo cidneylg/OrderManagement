@@ -6,9 +6,9 @@ POST {{baseUrl}}/api/products
 Content-Type: application/json
 
 {
-  "name": "Mechanical Keyboard",
-  "price": 89.99,
-  "stockQuantity": 25
+  "name": "Pen",
+  "price": 12.99,
+  "stockQuantity": 200
 }
 
 ### Get a product by ID
@@ -23,6 +23,22 @@ GET {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
 ### List products
 
 GET {{baseUrl}}/api/products
+
+### First page
+
+GET {{baseUrl}}/api/products?pageNumber=1&pageSize=2
+
+### Second page
+
+GET {{baseUrl}}/api/products?pageNumber=2&pageSize=2
+
+### Search products
+
+GET {{baseUrl}}/api/products?pageNumber=1&pageSize=10&search=KEYBOARD
+
+### Excessive page size is limited to 100
+
+GET {{baseUrl}}/api/products?pageNumber=1&pageSize=1000
 
 ### Update an existing product
 
@@ -91,6 +107,16 @@ Content-Type: application/json
   "stockQuantity": -1
 }
 
+### Create a product with invalid values
+
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": 0,
+}
+
 ### Update product with invalid values
 
 PUT {{baseUrl}}/api/products/11111111-1111-1111-1111-111111111111
@@ -112,4 +138,4 @@ GET {{baseUrl}}/health/live
 
 ### Application readiness
 
-GET {{baseUrl}}/health/ready.
+GET {{baseUrl}}/health/ready
