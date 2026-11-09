@@ -10,6 +10,10 @@ using OrderManagement.Api.Common.Exceptions;
 using System.Diagnostics;
 using OrderManagement.Api.HealthChecks;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using OrderManagement.Api.Authentication;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +47,52 @@ builder.Services.AddScoped<GetProductByIdHandler>();
 builder.Services.AddScoped<GetAllProductsHandler>();
 builder.Services.AddScoped<UpdateProductHandler>();
 builder.Services.AddScoped<DeleteProductHandler>();
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+        .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),
+            "Jwt:Issuer is required.")
+        .Validate(options => !string.IsNullOrWhiteSpace(options.Audience),
+            "Jwt:Audience is required.")
+        .Validate(options => !string.IsNullOrWhiteSpace(options.SigningKey),
+            "Jwt:SigningKey is required.")
+        .Validate(options => options.SigningKey is { Length: >= 32 },
+            "Jwt:SigningKey must contain at least 32 characters.")
+        .Validate(options => options.ExpirationMinutes > 0,
+            "Jwt:ExpirationMinutes must be greater than zero.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<JwtTokenService>();
+
+var jwtOptions = builder.Configuration
+                    .GetRequiredSection(JwtOptions.SectionName)
+                    .Get<JwtOptions>()
+                    ?? throw new InvalidOperationException(
+                        "The Jwt configuration section is missing.");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        "AdminOnly",
+        policy => policy.RequireRole("Admin"));
+});
 
 var app = builder.Build();
 
@@ -55,6 +105,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks(
     "/health/live",

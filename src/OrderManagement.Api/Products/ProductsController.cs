@@ -5,6 +5,7 @@ using OrderManagement.Application.Products.CreateProduct;
 using OrderManagement.Application.Products.DeleteProduct;
 using OrderManagement.Application.Products.GetProduct;
 using OrderManagement.Application.Products.UpdateProduct;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OrderManagement.Api.Products
 {
@@ -35,8 +36,11 @@ namespace OrderManagement.Api.Products
             _logger = logger;
         }
 
+        [Authorize(Policy = "AdminOnly")]
         [HttpPost]
         [ProducesResponseType<ProductResponse>(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<ProductResponse>> CreateProduct(
             CreateProductRequest request,
             CancellationToken cancellationToken)
@@ -86,8 +90,11 @@ namespace OrderManagement.Api.Products
             return Ok(response);
         }
 
+        [Authorize(Policy = "AdminOnly")]
         [HttpPut("{id:guid}")]
         [ProducesResponseType<ProductResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ProductResponse>> UpdateProduct(
             Guid id,
@@ -104,13 +111,16 @@ namespace OrderManagement.Api.Products
                 command,
                 cancellationToken);
 
-            _logger.LogInformation("Product {ProductId} was update.", response.Id);
+            _logger.LogInformation("Product {ProductId} was updated.", response.Id);
             
             return Ok(response);
         }
 
+        [Authorize(Policy = "AdminOnly")]
         [HttpDelete("{id:guid}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteProduct(
             Guid id,
@@ -120,7 +130,7 @@ namespace OrderManagement.Api.Products
                 id,
                 cancellationToken);
 
-            _logger.LogInformation("Product {ProductId} was deeleted.", id);
+            _logger.LogInformation("Product {ProductId} was deleted.", id);
 
             return NoContent();
         }
