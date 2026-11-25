@@ -169,6 +169,25 @@ Entity Framework Core is used for application persistence and migrations. Direct
 
 Integration tests replace SQL Server with an isolated SQLite in-memory database so HTTP scenarios can be exercised without modifying development data.
 
+### Order consistency boundary
+
+Placing an order is treated as one unit of work. The Place Order handler:
+
+1. Loads the customer and requested products.
+2. Decreases stock on the tracked product entities.
+3. Creates the order and its order items.
+4. Adds the order aggregate to the EF Core context.
+5. Calls `IUnitOfWork.SaveChangesAsync` once.
+
+The product stock updates, order, and order items are tracked by the same scoped `ApplicationDbContext`. EF Core persists these changes through one `SaveChangesAsync` call, so they commit as one database transaction. If that save fails, the operation must not leave a partially persisted order or partially updated inventory.
+
+The database also enforces these relationships:
+
+- Every order references an existing customer.
+- A customer cannot be deleted while orders reference it.
+- Every order item belongs to an order.
+- Deleting an order deletes its order items.
+
 ### Error Handling
 
 The API uses centralized exception handling and Problem Details rather than duplicating exception handling inside individual controller actions.
@@ -185,6 +204,8 @@ Expected HTTP behaviors include:
 Write operations for products require the `Admin` role, while product read operations remain public.
 
 JWT signing keys and database credentials are kept outside committed development source through User Secrets.
+
+
 
 ## Current Limitations
 

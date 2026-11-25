@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using OrderManagement.Domain.Customers;
 using OrderManagement.Domain.Orders;
 
 namespace OrderManagement.Infrastructure.Persistence.Configuration;
@@ -16,6 +17,12 @@ public sealed class OrderConfiguration
         builder.Property(order => order.CustomerId)
             .IsRequired();
 
+        builder.HasOne<Customer>()
+            .WithMany()
+            .HasForeignKey(order => order.CustomerId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(order => order.Status)
             .IsRequired();
 
@@ -27,9 +34,11 @@ public sealed class OrderConfiguration
         builder.HasMany(order => order.Items)
             .WithOne()
             .HasForeignKey("OrderId")
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
             
         builder.Navigation(order => order.Items)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
     }
 }
