@@ -2,6 +2,7 @@ namespace OrderManagement.Domain.Orders;
 
 public sealed class OrderItem
 {
+    public Guid Id { get; private set; }
     public Guid ProductId { get; private set; }
     public string ProductName { get; private set; }
     public decimal UnitPrice { get; private set; }
@@ -22,7 +23,7 @@ public sealed class OrderItem
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(productName);
-        
+
         if (unitPrice <= 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -37,6 +38,7 @@ public sealed class OrderItem
                 "Quantity must be greater than zero");
         }
 
+        Id = Guid.NewGuid();
         ProductId = productId;
         ProductName = productName;
         UnitPrice = unitPrice;

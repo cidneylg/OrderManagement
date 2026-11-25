@@ -95,4 +95,38 @@ public sealed class ProductTest
         // Assert
         Assert.Throws<ArgumentOutOfRangeException>(action);
     }
+
+    [Fact]
+    public void DecreaseStock_ShouldReduceStock_WhenQuantityIsAvailable()
+    {
+        // Arrange
+        var product = new Product(
+            "Keyboard",
+            50m,
+            10);
+
+        // Act
+        product.DecreaseStock(3);
+
+        // Assert
+        Assert.Equal(7, product.StockQuantity);
+    }
+
+    [Fact]
+    public void DecreaseStock_ShouldThrow_WhenQuantityExceedsStock()
+    {
+        // Arrange
+        var product = new Product(
+            "Keyboard",
+            50m,
+            10);
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => product.DecreaseStock(11));
+
+        // Assert
+        Assert.Equal("Insufficient stock.", exception.Message);
+        Assert.Equal(10, product.StockQuantity);
+    }
 }

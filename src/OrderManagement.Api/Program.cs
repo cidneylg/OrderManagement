@@ -6,6 +6,10 @@ using OrderManagement.Application.Products.CreateProduct;
 using OrderManagement.Application.Products.GetProduct;
 using OrderManagement.Application.Products.UpdateProduct;
 using OrderManagement.Application.Products.DeleteProduct;
+using OrderManagement.Application.Common;
+using OrderManagement.Application.Customers;
+using OrderManagement.Application.Orders;
+using OrderManagement.Application.Orders.PlaceOrder;
 using OrderManagement.Api.Common.Exceptions;
 using System.Diagnostics;
 using OrderManagement.Api.HealthChecks;
@@ -40,13 +44,18 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException(
         "The DefaultConnection connection string is missing.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(
+    options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<GetProductByIdHandler>();
 builder.Services.AddScoped<GetAllProductsHandler>();
 builder.Services.AddScoped<UpdateProductHandler>();
 builder.Services.AddScoped<DeleteProductHandler>();
+builder.Services.AddScoped<PlaceOrderHandler>();
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
         .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),

@@ -68,4 +68,22 @@ public sealed class Product
         }
     }
 
+    public void DecreaseStock(int quantity)
+    {
+        if(quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Quantity must be greater than zero.");
+        }
+
+        if(quantity > StockQuantity)
+        {
+            throw new InvalidOperationException(
+                "Insufficient stock.");
+        }
+
+        StockQuantity -= quantity;
+    }
+
 }
