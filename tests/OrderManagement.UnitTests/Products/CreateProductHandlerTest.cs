@@ -1,5 +1,5 @@
 using OrderManagement.Application.Products.CreateProduct;
-using OrderManagement.Domain.Products;
+using OrderManagement.Application.Products;
 using OrderManagement.UnitTest.Mocks;
 
 namespace OrderManagement.UnitTest.Products;

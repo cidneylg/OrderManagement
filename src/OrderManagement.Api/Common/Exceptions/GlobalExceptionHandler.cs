@@ -23,7 +23,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         _logger.LogError(
             exception,
-            "An unhandled exception ocurred while processing {Method} {Path}.",
+            "An unhandled exception occurred while processing {Method} {Path}.",
             httpContext.Request.Method,
             httpContext.Request.Path);
 
@@ -32,7 +32,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
-            Title = "The server encountered an unexpecte3d condition.",
+            Title = "The server encountered an unexpected condition.",
             Instance = httpContext.Request.Path
         };
 

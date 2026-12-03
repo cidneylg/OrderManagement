@@ -35,7 +35,7 @@ public sealed class NotFoundExceptionHandler : IExceptionHandler
 
         httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
 
-        var problemdetails = new ProblemDetails
+        var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status404NotFound,
             Title = "The requested resource was not found.",
@@ -47,7 +47,7 @@ public sealed class NotFoundExceptionHandler : IExceptionHandler
             new ProblemDetailsContext
             {
                 HttpContext = httpContext,
-                ProblemDetails = problemdetails,
+                ProblemDetails = problemDetails,
                 Exception = exception
             });
     }   

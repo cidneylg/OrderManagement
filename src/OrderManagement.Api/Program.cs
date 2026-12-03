@@ -8,8 +8,11 @@ using OrderManagement.Application.Products.UpdateProduct;
 using OrderManagement.Application.Products.DeleteProduct;
 using OrderManagement.Application.Common;
 using OrderManagement.Application.Customers;
+using OrderManagement.Application.Customers.CreateCustomer;
+using OrderManagement.Application.Customers.GetCustomer;
 using OrderManagement.Application.Orders;
 using OrderManagement.Application.Orders.PlaceOrder;
+using OrderManagement.Application.Orders.GetOrder;
 using OrderManagement.Api.Common.Exceptions;
 using System.Diagnostics;
 using OrderManagement.Api.HealthChecks;
@@ -18,6 +21,7 @@ using OrderManagement.Api.Authentication;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using OrderManagement.Application.Orders.CancelOrder;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +40,7 @@ builder.Services.AddProblemDetails(options =>
     };
 });
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks().AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["ready"]);
 
@@ -56,6 +61,13 @@ builder.Services.AddScoped<GetAllProductsHandler>();
 builder.Services.AddScoped<UpdateProductHandler>();
 builder.Services.AddScoped<DeleteProductHandler>();
 builder.Services.AddScoped<PlaceOrderHandler>();
+builder.Services.AddScoped<CancelOrderHandler>();
+builder.Services.AddScoped<GetAllOrdersHandler>();
+builder.Services.AddScoped<GetOrderByIdHandler>();
+builder.Services.AddScoped<GetOrdersByCustomerIdHandler>();
+builder.Services.AddScoped<CreateCustomerHandler>();
+builder.Services.AddScoped<GetCustomerByIdHandler>();
+builder.Services.AddScoped<GetAllCustomersHandler>();
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
         .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),

@@ -1,5 +1,3 @@
-using System;
-
 namespace OrderManagement.Domain.Products;
 
 public sealed class Product
@@ -85,5 +83,18 @@ public sealed class Product
 
         StockQuantity -= quantity;
     }
+
+    public void IncreaseStock(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Quantity must be greater than zero.");
+        }
+
+        StockQuantity = checked(StockQuantity + quantity);
+    }
+
 
 }

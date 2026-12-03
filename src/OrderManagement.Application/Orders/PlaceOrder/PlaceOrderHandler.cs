@@ -34,8 +34,8 @@ public sealed class PlaceOrderHandler
         
         if(customer is null)
         {
-            throw new InvalidOperationException(
-                $"Customer '{command.CustomerId}' was not found.");            
+            throw new CustomerNotFoundException(
+                command.CustomerId);
         }
 
         var order = new Order(command.CustomerId);
@@ -48,14 +48,16 @@ public sealed class PlaceOrderHandler
             
             if(product is null)
             {
-                throw new InvalidOperationException(
-                    $"Product '{requestedItem.ProductId}' was not found."); 
+                throw new ProductNotFoundException(
+                    requestedItem.ProductId);
             }
 
             if(requestedItem.Quantity > product.StockQuantity)
             {
-                throw new InvalidOperationException(
-                    $"Insufficient stock for product '{product.Id}'.");
+                throw new InsufficientStockException(
+                    product.Id,
+                    requestedItem.Quantity,
+                    product.StockQuantity);
             }
 
             order.AddItem(

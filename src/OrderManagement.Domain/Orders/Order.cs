@@ -50,4 +50,22 @@ public sealed class Order
 
         Status = OrderStatus.COMPLETED;
     }
+
+    public bool Cancel()
+    {
+        if (Status == OrderStatus.CANCELLED)
+        {
+            return false;
+        }
+
+        if (Status != OrderStatus.COMPLETED)
+        {
+            throw new InvalidOperationException(
+                $"An order with status '{Status}' cannot be cancelled.");
+        }
+
+        Status = OrderStatus.CANCELLED;
+
+        return true;
+    }
 }

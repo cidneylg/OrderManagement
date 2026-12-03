@@ -1,4 +1,4 @@
-namespace OrderManagement.Application.Products.CreateProduct;
+namespace OrderManagement.Application.Products;
 
 public sealed record ProductResponse(
     Guid Id,

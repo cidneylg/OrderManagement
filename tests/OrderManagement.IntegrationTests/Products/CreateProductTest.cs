@@ -1,9 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrderManagement.Api.Authentication;
-using Xunit;
+using OrderManagement.Application.Products;
+using OrderManagement.Infrastructure.Persistence;
+
 namespace OrderManagement.IntegrationTests.Products;
 
 public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactory>
@@ -18,14 +21,16 @@ public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-    public async Task CreateProduct_WithValidRequest_ReturnsCreated()
+    public async Task CreateProduct_WithValidRequest_ReturnsCreatedAndPersistsProduct()
     {
         // Arrange
-        using var scope = _factory.Services.CreateScope();
+        var productName =
+            $"Integration Test Product {Guid.NewGuid()}";
 
-        var JwtTokenService = scope.ServiceProvider.GetRequiredService<JwtTokenService>();
+        const decimal price = 49.99m;
+        const int stockQuantity = 10;
 
-        var adminToken = JwtTokenService.CreateToken(
+        var adminToken = CreateToken(
             "integration-test-admin",
             "Admin");
 
@@ -33,47 +38,75 @@ public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactor
             HttpMethod.Post,
             "/api/products");
 
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            adminToken);
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue(
+                "Bearer",
+                adminToken);
 
         request.Content = JsonContent.Create(new
         {
-            Name = "Integration Test Product",
-            Price = 49.99m,
-            StockQuantity = 10
+            Name = productName,
+            Price = price,
+            StockQuantity = stockQuantity
         });
 
         // Act
-        var response = await _client.SendAsync(request);
+        var httpResponse = await _client.SendAsync(request);
 
-        Console.WriteLine($"Status: {response.StatusCode}");
+        // Assert: HTTP response
+        Assert.Equal(
+            HttpStatusCode.Created,
+            httpResponse.StatusCode);
 
-        foreach(var header in response.Headers)
-        {
-            Console.WriteLine($"{header.Key}: {string.Join(", ", header.Value)}");
-        }
+        Assert.NotNull(httpResponse.Headers.Location);
 
-        var body = await response.Content.ReadAsStringAsync();
+        var response =
+            await httpResponse.Content
+                .ReadFromJsonAsync<ProductResponse>();
 
-        Console.WriteLine($"Body: {body}");
+        Assert.NotNull(response);
+        Assert.NotEqual(Guid.Empty, response.Id);
+        Assert.Equal(productName, response.Name);
+        Assert.Equal(price, response.Price);
+        Assert.Equal(stockQuantity, response.StockQuantity);
 
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.NotNull(response.Headers.Location);
+        Assert.EndsWith(
+            $"/api/products/{response.Id}",
+            httpResponse.Headers.Location.ToString(),
+            StringComparison.OrdinalIgnoreCase);
 
+        // Assert: persisted database state
+        using var assertScope = _factory.Services.CreateScope();
+
+        var assertDbContext =
+            assertScope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+        var persistedProduct =
+            await assertDbContext.Products
+                .AsNoTracking()
+                .SingleAsync(
+                    product => product.Id == response.Id);
+
+        Assert.Equal(productName, persistedProduct.Name);
+        Assert.Equal(price, persistedProduct.Price);
+
+        Assert.Equal(
+            stockQuantity,
+            persistedProduct.StockQuantity);
     }
 
     [Fact]
-    public async Task GetProduct_WithExistingProduct_ReturnsOk()
+    public async Task GetProduct_WithExistingProduct_ReturnsCreatedProduct()
     {
         // Arrange
-        using var scope = _factory.Services.CreateScope();
+        var productName =
+            $"Product To Retrieve {Guid.NewGuid()}";
 
-        var tokenService =
-            scope.ServiceProvider.GetRequiredService<JwtTokenService>();
+        const decimal price = 25.99m;
+        const int stockQuantity = 5;
 
-        var adminToken = tokenService.CreateToken(
+        var adminToken = CreateToken(
             "integration-test-admin",
             "Admin");
 
@@ -88,9 +121,9 @@ public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactor
 
         createRequest.Content = JsonContent.Create(new
         {
-            Name = "Product To Retrieve",
-            Price = 25.99m,
-            StockQuantity = 5
+            Name = productName,
+            Price = price,
+            StockQuantity = stockQuantity
         });
 
         var createResponse =
@@ -102,14 +135,43 @@ public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactor
 
         Assert.NotNull(createResponse.Headers.Location);
 
+        var createdProduct =
+            await createResponse.Content
+                .ReadFromJsonAsync<ProductResponse>();
+
+        Assert.NotNull(createdProduct);
+
         // Act
-        var response =
-            await _client.GetAsync(createResponse.Headers.Location);
+        var httpResponse =
+            await _client.GetAsync(
+                createResponse.Headers.Location);
 
         // Assert
         Assert.Equal(
             HttpStatusCode.OK,
-            response.StatusCode);
+            httpResponse.StatusCode);
+
+        var retrievedProduct =
+            await httpResponse.Content
+                .ReadFromJsonAsync<ProductResponse>();
+
+        Assert.NotNull(retrievedProduct);
+
+        Assert.Equal(
+            createdProduct.Id,
+            retrievedProduct.Id);
+
+        Assert.Equal(
+            productName,
+            retrievedProduct.Name);
+
+        Assert.Equal(
+            price,
+            retrievedProduct.Price);
+
+        Assert.Equal(
+            stockQuantity,
+            retrievedProduct.StockQuantity);
     }
 
     [Fact]
@@ -191,41 +253,55 @@ public sealed class CreateProductTest : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-public async Task CreateProduct_WithCustomerRole_ReturnsForbidden()
-{
-    // Arrange
-    using var scope = _factory.Services.CreateScope();
-
-    var tokenService =
-        scope.ServiceProvider.GetRequiredService<JwtTokenService>();
-
-    var customerToken = tokenService.CreateToken(
-        "integration-test-customer",
-        "Customer");
-
-    using var request = new HttpRequestMessage(
-        HttpMethod.Post,
-        "/api/products");
-
-    request.Headers.Authorization =
-        new AuthenticationHeaderValue(
-            "Bearer",
-            customerToken);
-
-    request.Content = JsonContent.Create(new
+    public async Task CreateProduct_WithCustomerRole_ReturnsForbidden()
     {
-        Name = "Forbidden Product",
-        Price = 25.99m,
-        StockQuantity = 5
-    });
+        // Arrange
+        using var scope = _factory.Services.CreateScope();
 
-    // Act
-    var response = await _client.SendAsync(request);
+        var tokenService =
+            scope.ServiceProvider.GetRequiredService<JwtTokenService>();
 
-    // Assert
-    Assert.Equal(
-        HttpStatusCode.Forbidden,
-        response.StatusCode);
-}
+        var customerToken = tokenService.CreateToken(
+            "integration-test-customer",
+            "Customer");
 
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/api/products");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue(
+                "Bearer",
+                customerToken);
+
+        request.Content = JsonContent.Create(new
+        {
+            Name = "Forbidden Product",
+            Price = 25.99m,
+            StockQuantity = 5
+        });
+
+        // Act
+        var response = await _client.SendAsync(request);
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            response.StatusCode);
+    }
+
+    private string CreateToken(
+        string subject,
+        string role)
+    {
+        using var scope = _factory.Services.CreateScope();
+
+        var tokenService =
+            scope.ServiceProvider
+                .GetRequiredService<JwtTokenService>();
+
+        return tokenService.CreateToken(
+            subject,
+            role);
+    }
 }

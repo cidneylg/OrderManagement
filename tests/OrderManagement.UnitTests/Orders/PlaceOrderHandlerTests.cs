@@ -3,6 +3,9 @@ using OrderManagement.Domain.Orders;
 using OrderManagement.Domain.Customers;
 using OrderManagement.Domain.Products;
 using OrderManagement.UnitTest.Mocks;
+using OrderManagement.Application.Customers;
+using OrderManagement.Application.Products;
+using OrderManagement.Application.Orders;
 namespace OrderManagement.UnitTest.Orders;
 
 public sealed class PlaceOrderHandlerTests
@@ -94,12 +97,12 @@ public sealed class PlaceOrderHandlerTests
             ]);
 
         // Act
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<CustomerNotFoundException>(
             () => handler.HandleAsync(command));
 
         // Assert
         Assert.Equal(
-            $"Customer '{missingCustomerId}' was not found.",
+            $"Customer with ID '{missingCustomerId}' not found.",
             exception.Message);
 
         Assert.Empty(orderRepository.Orders);
@@ -139,12 +142,12 @@ public sealed class PlaceOrderHandlerTests
             ]);
 
         // Act
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
             () => handler.HandleAsync(command));
 
         // Assert
         Assert.Equal(
-            $"Product '{missingProductId}' was not found.",
+            $"Product with ID '{missingProductId}' not found.",
             exception.Message);
 
         Assert.Empty(orderRepository.Orders);
@@ -187,12 +190,14 @@ public sealed class PlaceOrderHandlerTests
             ]);
 
         // Act
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<InsufficientStockException>(
             () => handler.HandleAsync(command));
 
         // Assert
         Assert.Equal(
-            $"Insufficient stock for product '{product.Id}'.",
+            $"Product '{product.Id}' has insufficient stock. " +
+            $"Requested: 2; " +
+            $"available: 1.",
             exception.Message);
 
         Assert.Empty(orderRepository.Orders);

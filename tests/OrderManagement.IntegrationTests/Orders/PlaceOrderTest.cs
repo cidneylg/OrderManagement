@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using OrderManagement.Application.Orders.PlaceOrder;
+using OrderManagement.Application.Orders;
 using OrderManagement.Domain.Products;
 using OrderManagement.Domain.Customers;
 using OrderManagement.Domain.Orders;
 using OrderManagement.Infrastructure.Persistence;
-using Xunit;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using OrderManagement.Api.Authentication;
 
 namespace OrderManagement.IntegrationTests.Orders;
 
@@ -13,15 +16,17 @@ public sealed class PlaceOrderTest
     : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly CustomWebApplicationFactory _factory;
+    private readonly HttpClient _client;
 
     public PlaceOrderTest(
         CustomWebApplicationFactory factory)
     {
         _factory = factory;
+        _client = factory.CreateClient();
     }
 
     [Fact]
-    public async Task PlaceOrder_WithValidCommand_PersistsOrderItemsAndStockUpdate()
+    public async Task PlaceOrder_WithValidRequest_ReturnsCreatedAndPersistsWorkflow()
     {
         // Arrange
         var customer = new Customer(
@@ -47,70 +52,118 @@ public sealed class PlaceOrderTest
 
         const int orderedQuantity = 3;
 
-        var command = new PlaceOrderCommand(
-            customer.Id,
-            new[]
-            {
-                new PlaceOrderItem(
-                    product.Id,
-                    orderedQuantity)
-            });
+        string adminToken;
 
-        OrderResponse response;
+        using (var tokenScope = _factory.Services.CreateScope())
+        {
+            var tokenService =
+                tokenScope.ServiceProvider
+                    .GetRequiredService<JwtTokenService>();
+
+            adminToken = tokenService.CreateToken(
+                "integration-test-admin",
+                "Admin");
+        }
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/api/orders");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue(
+                "Bearer",
+                adminToken);
+
+        request.Content = JsonContent.Create(new
+        {
+            CustomerId = customer.Id,
+            Items = new[]
+            {
+                new
+                {
+                    ProductId = product.Id,
+                    Quantity = orderedQuantity
+                }
+            }
+        });
 
         // Act
-        using (var actScope = _factory.Services.CreateScope())
-        {
-            var handler =
-                actScope.ServiceProvider
-                    .GetRequiredService<PlaceOrderHandler>();
+        var httpResponse = await _client.SendAsync(request);
 
-            response = await handler.HandleAsync(command);
-        }
+        // Assert: HTTP response
+        Assert.Equal(
+            HttpStatusCode.Created,
+            httpResponse.StatusCode);
 
-        // Assert
-        using (var assertScope = _factory.Services.CreateScope())
-        {
-            var dbContext =
-                assertScope.ServiceProvider
-                    .GetRequiredService<ApplicationDbContext>();
+        Assert.NotNull(httpResponse.Headers.Location);
 
-            var persistedOrder = await dbContext.Orders
-                .AsNoTracking()
-                .Include(order => order.Items)
-                .SingleAsync(order => order.Id == response.Id);
+        var response =
+            await httpResponse.Content
+                .ReadFromJsonAsync<OrderResponse>();
 
-            var persistedProduct = await dbContext.Products
-                .AsNoTracking()
-                .SingleAsync(product => product.Id == command.Items.Single().ProductId);
+        Assert.NotNull(response);
 
-            Assert.Equal(
-                customer.Id,
-                persistedOrder.CustomerId);
+        Assert.Equal(customer.Id, response.CustomerId);
+        Assert.Equal(OrderStatus.COMPLETED, response.Status);
+        Assert.Equal(77.97m, response.Total);
 
-            var persistedItem =
-                Assert.Single(persistedOrder.Items);
+        Assert.EndsWith(
+            $"/api/orders/{response.Id}",
+            httpResponse.Headers.Location.ToString(),
+            StringComparison.OrdinalIgnoreCase);
 
-            Assert.Equal(
-                product.Id,
-                persistedItem.ProductId);
+        // Assert: persisted workflow
+        using var assertScope = _factory.Services.CreateScope();
 
-            Assert.Equal(
-                orderedQuantity,
-                persistedItem.Quantity);
+        var assertDbContext =
+            assertScope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
 
-            Assert.Equal(
-                product.Name,
-                persistedItem.ProductName);
+        var persistedOrder = await assertDbContext.Orders
+            .AsNoTracking()
+            .Include(order => order.Items)
+            .SingleAsync(order => order.Id == response.Id);
 
-            Assert.Equal(
-                product.Price,
-                persistedItem.UnitPrice);
+        var persistedProduct = await assertDbContext.Products
+            .AsNoTracking()
+            .SingleAsync(
+                existingProduct =>
+                    existingProduct.Id == product.Id);
 
-            Assert.Equal(
-                7,
-                persistedProduct.StockQuantity);
-        }
+        Assert.Equal(
+            customer.Id,
+            persistedOrder.CustomerId);
+
+        Assert.Equal(
+            OrderStatus.COMPLETED,
+            persistedOrder.Status);
+
+        var persistedItem =
+            Assert.Single(persistedOrder.Items);
+
+        Assert.Equal(
+            product.Id,
+            persistedItem.ProductId);
+
+        Assert.Equal(
+            orderedQuantity,
+            persistedItem.Quantity);
+
+        Assert.Equal(
+            product.Name,
+            persistedItem.ProductName);
+
+        Assert.Equal(
+            product.Price,
+            persistedItem.UnitPrice);
+
+        Assert.Equal(
+            product.Price * orderedQuantity,
+            persistedItem.LineTotal);
+
+        Assert.Equal(
+            7,
+            persistedProduct.StockQuantity);
     }
 
     [Fact]

@@ -26,4 +26,39 @@ internal sealed class MockCustomerRepository
 
         return Task.FromResult(customer);
     }
+
+    public Task<(IReadOnlyList<Customer> Customers, int TotalCount)>
+    GetAllCustomersPagedAsync(
+        int pageNumber,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken = default)
+{
+    IEnumerable<Customer> query = _customers;
+
+    if (!string.IsNullOrWhiteSpace(search))
+    {
+        query = query.Where(customer =>
+            customer.Name.Contains(
+                search,
+                StringComparison.OrdinalIgnoreCase) ||
+            customer.Email.Contains(
+                search,
+                StringComparison.OrdinalIgnoreCase));
+    }
+
+    var matchingCustomers = query
+        .OrderBy(customer => customer.Name)
+        .ThenBy(customer => customer.Id)
+        .ToList();
+
+    var totalCount = matchingCustomers.Count;
+
+    IReadOnlyList<Customer> customers = matchingCustomers
+        .Skip((pageNumber - 1) * pageSize)
+        .Take(pageSize)
+        .ToList();
+
+    return Task.FromResult((customers, totalCount));
+}
 }
