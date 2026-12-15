@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using OrderManagement.Application.Orders;
 using OrderManagement.Application.Orders.CancelOrder;
 using OrderManagement.Domain.Orders;
@@ -15,6 +16,8 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var product = new Product(
             "Keyboard",
@@ -38,7 +41,9 @@ public sealed class CancelOrderHandlerTests
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var command = new CancelOrderCommand(order.Id);
 
@@ -59,6 +64,8 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var product = new Product(
             "Keyboard",
@@ -82,7 +89,9 @@ public sealed class CancelOrderHandlerTests
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var command = new CancelOrderCommand(order.Id);
 
@@ -119,11 +128,15 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var missingOrderId = Guid.NewGuid();
 
@@ -152,6 +165,8 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var product = new Product(
             "Keyboard",
@@ -172,7 +187,9 @@ public sealed class CancelOrderHandlerTests
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var command = new CancelOrderCommand(order.Id);
 
@@ -187,8 +204,8 @@ public sealed class CancelOrderHandlerTests
         Assert.Equal(OrderStatus.CANCELLED, exception.RequestedStatus);
 
         Assert.Equal(
-            $"Order '{order.Id}' cannot transition from "
-            + "'PENDING' to 'CANCELLED'.",
+            $"Order '{order.Id}' cannot transition from " +
+            "'PENDING' to 'CANCELLED'.",
             exception.Message);
 
         Assert.Equal(OrderStatus.PENDING, order.Status);
@@ -203,6 +220,8 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var missingProductId = Guid.NewGuid();
 
@@ -221,7 +240,9 @@ public sealed class CancelOrderHandlerTests
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var command = new CancelOrderCommand(order.Id);
 
@@ -246,6 +267,8 @@ public sealed class CancelOrderHandlerTests
         var orderRepository = new MockOrderRepository();
         var productRepository = new MockProductRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<CancelOrderHandler>.Instance;
 
         var product = new Product(
             "Keyboard",
@@ -269,7 +292,9 @@ public sealed class CancelOrderHandlerTests
         var handler = new CancelOrderHandler(
             orderRepository,
             productRepository,
-            unitOfWork);
+            unitOfWork,
+            cache,
+            logger);
 
         var command = new CancelOrderCommand(order.Id);
 

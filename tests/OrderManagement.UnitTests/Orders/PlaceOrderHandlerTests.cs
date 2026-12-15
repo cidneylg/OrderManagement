@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using OrderManagement.Application.Orders.PlaceOrder;
 using OrderManagement.Domain.Orders;
 using OrderManagement.Domain.Customers;
@@ -6,6 +7,7 @@ using OrderManagement.UnitTest.Mocks;
 using OrderManagement.Application.Customers;
 using OrderManagement.Application.Products;
 using OrderManagement.Application.Orders;
+
 namespace OrderManagement.UnitTest.Orders;
 
 public sealed class PlaceOrderHandlerTests
@@ -18,6 +20,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -35,7 +39,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -72,6 +78,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var product = new Product(
             "Keyboard",
@@ -84,7 +92,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var missingCustomerId = Guid.NewGuid();
 
@@ -118,6 +128,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -129,7 +141,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var missingProductId = Guid.NewGuid();
 
@@ -162,6 +176,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -179,7 +195,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -213,6 +231,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -224,7 +244,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -251,6 +273,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -268,7 +292,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -298,6 +324,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -315,7 +343,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -345,6 +375,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -368,7 +400,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,
@@ -408,6 +442,8 @@ public sealed class PlaceOrderHandlerTests
         var productRepository = new MockProductRepository();
         var orderRepository = new MockOrderRepository();
         var unitOfWork = new MockUnitOfWork();
+        var cache = new MockProductCache();
+        var logger = NullLogger<PlaceOrderHandler>.Instance;
 
         var customer = new Customer(
             "John Doe",
@@ -425,7 +461,9 @@ public sealed class PlaceOrderHandlerTests
             unitOfWork,
             customerRepository,
             productRepository,
-            orderRepository);
+            orderRepository,
+            cache,
+            logger);
 
         var command = new PlaceOrderCommand(
             customer.Id,

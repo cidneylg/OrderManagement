@@ -2,6 +2,7 @@ using OrderManagement.Application.Customers;
 using OrderManagement.Application.Products;
 using OrderManagement.Domain.Orders;
 using OrderManagement.Application.Common;
+using Microsoft.Extensions.Logging;
 
 namespace OrderManagement.Application.Orders.PlaceOrder;
 
@@ -11,17 +12,24 @@ public sealed class PlaceOrderHandler
     private readonly ICustomerRepository _customerRepository;
     private readonly IProductRepository _productRepository;
     private readonly IOrderRepository _orderRepository;
+    private readonly IProductCache _productCache;
+    private readonly ILogger<PlaceOrderHandler> _logger;
+
 
     public PlaceOrderHandler(
         IUnitOfWork unitOfWork,
         ICustomerRepository customerRepository,
         IProductRepository productRepository,
-        IOrderRepository orderRepository)
+        IOrderRepository orderRepository,
+        IProductCache productCache,
+        ILogger<PlaceOrderHandler> logger)
     {
         _unitOfWork = unitOfWork;
         _customerRepository = customerRepository;
         _productRepository = productRepository;
         _orderRepository = orderRepository;
+        _productCache = productCache;
+        _logger = logger;
     }
 
     public async Task<OrderResponse> HandleAsync(
@@ -39,6 +47,8 @@ public sealed class PlaceOrderHandler
         }
 
         var order = new Order(command.CustomerId);
+
+        HashSet<Guid> affectedProductIds = [];
 
         foreach(var requestedItem in command.Items)
         {
@@ -68,7 +78,7 @@ public sealed class PlaceOrderHandler
 
             product.DecreaseStock(requestedItem.Quantity);
             
-
+            affectedProductIds.Add(product.Id);
         }
 
         order.Complete();
@@ -78,6 +88,25 @@ public sealed class PlaceOrderHandler
             cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach(var productId in affectedProductIds)
+        {
+            try
+            {
+                await _productCache.RemoveCachedProductByIdAsync(
+                    productId,
+                    cancellationToken);
+            }
+            catch(Exception ex) when(
+                ex is not OperationCanceledException
+                || !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Product cache removal failed for product {ProductId}.",
+                    productId);
+            }
+        }
 
         return new OrderResponse(
             order.Id,

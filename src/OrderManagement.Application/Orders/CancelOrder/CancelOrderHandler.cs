@@ -2,6 +2,7 @@ using OrderManagement.Application.Common;
 using OrderManagement.Application.Products;
 using OrderManagement.Domain.Orders;
 using OrderManagement.Domain.Products;
+using Microsoft.Extensions.Logging;
 
 namespace OrderManagement.Application.Orders.CancelOrder;
 
@@ -10,15 +11,21 @@ public sealed class CancelOrderHandler
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductCache _productCache;
+    private readonly ILogger<CancelOrderHandler> _logger;
 
     public CancelOrderHandler(
         IOrderRepository orderRepository,
         IProductRepository productRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IProductCache productCache,
+        ILogger<CancelOrderHandler> logger)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _productCache = productCache;
+        _logger = logger;
     }
 
     public async Task<OrderResponse> HandleAsync(
@@ -83,6 +90,29 @@ public sealed class CancelOrderHandler
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var affectedProductIds = productsToRestore
+            .Select(entry => entry.Product.Id)
+            .Distinct();
+
+        foreach(var productId in affectedProductIds)
+        {
+            try
+            {
+                await _productCache.RemoveCachedProductByIdAsync(
+                    productId,
+                    cancellationToken);
+            }
+            catch(Exception ex) when(
+                ex is not OperationCanceledException
+                || !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Product cache removal failed for product {ProductId}.",
+                    productId);
+            }
+        }
 
         return MapResponse(order);
     }

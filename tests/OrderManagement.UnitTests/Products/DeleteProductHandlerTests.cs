@@ -1,6 +1,7 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using OrderManagement.Application.Products;
 using OrderManagement.Application.Products.DeleteProduct;
 using OrderManagement.Domain.Products;
-using OrderManagement.Application.Products;
 using OrderManagement.UnitTest.Mocks;
 
 namespace OrderManagement.UnitTest.Products;
@@ -12,6 +13,8 @@ public sealed class DeleteProductHandlerTest
     {
         // Arrange
         var repository = new MockProductRepository();
+        var cache = new MockProductCache();
+        var logger = NullLogger<DeleteProductHandler>.Instance;
 
         var product = new Product(
             "Mechanical Keyboard",
@@ -20,7 +23,10 @@ public sealed class DeleteProductHandlerTest
 
         await repository.AddProductAsync(product);
 
-        var handler = new DeleteProductHandler(repository);
+        var handler = new DeleteProductHandler(
+            repository,
+            cache,
+            logger);
 
         // Act
         await handler.HandleAsync(product.Id);
@@ -33,19 +39,25 @@ public sealed class DeleteProductHandlerTest
     }
 
     [Fact]
-    public async Task HandleAsync_WhenProductDoesNotExist_ReturnsFalse()
+    public async Task HandleAsync_WhenProductDoesNotExist_ThrowsProductNotFoundException()
     {
         // Arrange
         var repository = new MockProductRepository();
-        var handler = new DeleteProductHandler(repository);
-        var missingProductId = Guid.NewGuid();
-        // Act
-        //var deleted = await handler.HandleAsync(Guid.NewGuid());
+        var cache = new MockProductCache();
+        var logger = NullLogger<DeleteProductHandler>.Instance;
 
-        // Assert
+        var handler = new DeleteProductHandler(
+            repository,
+            cache,
+            logger);
+
+        var missingProductId = Guid.NewGuid();
+
+        // Act
         var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
             () => handler.HandleAsync(missingProductId));
 
+        // Assert
         Assert.Equal(missingProductId, exception.ProductId);
     }
 }

@@ -2,6 +2,7 @@ using OrderManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using OrderManagement.Application.Products;
 using OrderManagement.Infrastructure.Persistence.Repositories;
+using OrderManagement.Infrastructure.Caching;
 using OrderManagement.Application.Products.CreateProduct;
 using OrderManagement.Application.Products.GetProduct;
 using OrderManagement.Application.Products.UpdateProduct;
@@ -13,6 +14,7 @@ using OrderManagement.Application.Customers.GetCustomer;
 using OrderManagement.Application.Orders;
 using OrderManagement.Application.Orders.PlaceOrder;
 using OrderManagement.Application.Orders.GetOrder;
+using OrderManagement.Application.Orders.CancelOrder;
 using OrderManagement.Api.Common.Exceptions;
 using System.Diagnostics;
 using OrderManagement.Api.HealthChecks;
@@ -21,19 +23,21 @@ using OrderManagement.Api.Authentication;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using OrderManagement.Application.Orders.CancelOrder;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// Services
+
+// API and error handling
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
     {
-        context.ProblemDetails.Instance ??= context.HttpContext.Request.Path;
+        context.ProblemDetails.Instance
+            ??= context.HttpContext.Request.Path;
         context.ProblemDetails.Extensions["traceId"] = 
             Activity.Current?.Id 
             ?? context.HttpContext.TraceIdentifier;
@@ -42,19 +46,44 @@ builder.Services.AddProblemDetails(options =>
 builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddHealthChecks().AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["ready"]);
 
+// Health checks
+builder.Services
+    .AddHealthChecks()
+        .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["ready"]);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? throw new InvalidOperationException(
-        "The DefaultConnection connection string is missing.");
-
+// Database and persistence
+var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException(
+            "The DefaultConnection connection string is missing.");
 builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// Distributed caching
+var redisConnectionString =
+    builder.Configuration.GetConnectionString("Redis")
+        ?? throw new InvalidOperationException(
+            "The Redis connection string is missing.");
+builder.Services.AddStackExchangeRedisCache(
+    options =>
+    {
+        options.ConfigurationOptions =
+            ConfigurationOptions.Parse(redisConnectionString);
+        options.ConfigurationOptions.ConnectTimeout = 1000;
+        options.ConfigurationOptions.AsyncTimeout = 1000;
+        options.ConfigurationOptions.SyncTimeout = 1000;
+        options.ConfigurationOptions.ConnectRetry = 1;
+        options.ConfigurationOptions.BacklogPolicy = BacklogPolicy.FailFast;
+        options.InstanceName = "OrderManagement:";
+    });
+builder.Services.AddScoped<IProductCache, RedisProductCache>();
+
+// Application handlers
 builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<GetProductByIdHandler>();
 builder.Services.AddScoped<GetAllProductsHandler>();
@@ -68,6 +97,8 @@ builder.Services.AddScoped<GetOrdersByCustomerIdHandler>();
 builder.Services.AddScoped<CreateCustomerHandler>();
 builder.Services.AddScoped<GetCustomerByIdHandler>();
 builder.Services.AddScoped<GetAllCustomersHandler>();
+
+// Authentication and authorization
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
         .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),
@@ -82,14 +113,13 @@ builder.Services.AddOptions<JwtOptions>()
             "Jwt:ExpirationMinutes must be greater than zero.")
     .ValidateOnStart();
 builder.Services.AddSingleton<JwtTokenService>();
-
 var jwtOptions = builder.Configuration
                     .GetRequiredSection(JwtOptions.SectionName)
                     .Get<JwtOptions>()
                     ?? throw new InvalidOperationException(
                         "The Jwt configuration section is missing.");
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
@@ -115,11 +145,11 @@ builder.Services.AddAuthorization(options =>
         policy => policy.RequireRole("Admin"));
 });
 
+// HTTP request pipeline
 var app = builder.Build();
 
 app.UseExceptionHandler();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

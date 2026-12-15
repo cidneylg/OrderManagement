@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using OrderManagement.UnitTest.Mocks;
 using OrderManagement.Domain.Products;
 using OrderManagement.Application.Products;
 using OrderManagement.Application.Products.UpdateProduct;
+
 namespace OrderManagement.UnitTest.Products;
 
 public class UpdateProductHandlerTest
@@ -11,6 +13,9 @@ public class UpdateProductHandlerTest
     {
         // Arrange
         var repository = new MockProductRepository();
+        var cache = new MockProductCache();
+
+        var logger = NullLogger<UpdateProductHandler>.Instance;
 
         var product = new Product(
             "Mechanical Keyboard",
@@ -19,7 +24,10 @@ public class UpdateProductHandlerTest
 
         await repository.AddProductAsync(product);
 
-        var handler = new UpdateProductHandler(repository);
+        var handler = new UpdateProductHandler(
+            repository,
+            cache,
+            logger);
 
         var command = new UpdateProductCommand(
             product.Id,
@@ -47,11 +55,18 @@ public class UpdateProductHandlerTest
     }
 
     [Fact]
-    public async Task HandleAsync_WhenProductDoesNotExist_ReturnsNull()
+    public async Task HandleAsync_WhenProductDoesNotExist_ThrowsProductNotFoundException()
     {
         // Arrange
         var repository = new MockProductRepository();
-        var handler = new UpdateProductHandler(repository);
+        var cache = new MockProductCache();
+
+        var logger = NullLogger<UpdateProductHandler>.Instance;
+
+        var handler = new UpdateProductHandler(
+            repository,
+            cache,
+            logger);
 
         var command = new UpdateProductCommand(
             Guid.NewGuid(),
@@ -60,12 +75,10 @@ public class UpdateProductHandlerTest
             30);
 
         // Act
-        //var response = await handler.HandleAsync(command);
-
-        // Assert
         var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
             () => handler.HandleAsync(command));
 
+        // Assert
         Assert.Equal(command.Id, exception.ProductId);
     }
 }

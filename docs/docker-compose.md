@@ -4,13 +4,15 @@ This guide explains how to configure local secrets, start the API and database s
 
 ## Architecture
 
-The local Docker Compose environment contains two services:
+The local Docker Compose environment contains three services:
 
 - `api` builds and runs the ASP.NET Core API at `http://localhost:5050`.
 - `database` runs the Azure SQL Database development container at `localhost,1434`.
 - The API connects to SQL through the Compose service name `database` on container port `1433`.
 - The `database-data` named volume preserves SQL data when the containers are removed and recreated.
-- Compose waits for the database health check to pass before starting the API.
+- `redis` provides distributed caching on container port `6379`.
+- The API connects to Redis through the Compose service name `redis`.
+- Compose waits for the database and redis health check to pass before starting the API.
 
 Connections use different addresses depending on where the client runs:
 
@@ -57,7 +59,7 @@ Successful validation produces no output.
 
 ## Start the Stack
 
-Build the API image and start both services:
+Build the API image and start the three-service environment:
 
 ```powershell
 docker compose up --build
@@ -85,6 +87,7 @@ The expected containers are:
 ```text
 ordermanagement-api-1
 ordermanagement-database-1
+ordermanagement-redis-1
 ```
 
 The database container should report a healthy status.
@@ -180,6 +183,85 @@ For a complete manual verification:
 6. Verify that product stock was reduced.
 7. Cancel the order.
 8. Verify that the original product stock was restored.
+
+## Redis Caching and Resilience
+
+The API uses Redis to cache individual product responses.
+
+### Cache-aside behavior
+
+The `GetProductByIdHandler` implements the cache-aside pattern:
+
+1. Attempt to retrieve the product response from Redis.
+2. Return the cached response when available.
+3. On a cache miss, retrieve the product from SQL Server.
+4. Convert the domain product into `ProductResponse`.
+5. Store the response in Redis.
+6. Return the response to the caller.
+
+Cached product responses expire after one minute.
+
+### Cache invalidation
+
+The application invalidates affected product cache entries after successful database persistence.
+
+Invalidation occurs after:
+
+- Product updates
+- Product deletions
+- Order placement that reduces inventory
+- Order cancellation that restores inventory
+
+For operations affecting multiple products, duplicate product IDs are eliminated before invalidation.
+
+### Redis failure handling
+
+Redis is a performance optimization, not the authoritative data source.
+
+When Redis is unavailable:
+
+- Product reads fall back to SQL Server.
+- Cache failures are logged with the affected product ID.
+- Cache-write failures do not prevent successful database responses.
+- Caller-requested cancellation is preserved.
+
+The Redis client uses the following development configuration:
+
+| Setting | Value |
+|---|---|
+| Connection timeout | 1,000 ms |
+| Asynchronous timeout | 1,000 ms |
+| Synchronous timeout | 1,000 ms |
+| Initial connection retries | 1 |
+| Backlog policy | FailFast |
+
+These settings were selected for the local development environment and should be reviewed before production deployment.
+
+### Known limitations
+
+Cache invalidation failures can temporarily leave outdated product responses in Redis until expiration.
+
+Concurrent reads and writes can also introduce brief consistency windows.
+
+The first request during a Redis outage may experience additional latency while connection initialization fails.
+
+Product inventory changes use the authoritative database rather than cached product responses.
+
+### Verified behavior
+
+Manual testing confirmed:
+
+- Redis cache population.
+- Product-update cache invalidation.
+- Cache repopulation with updated product data.
+- Successful database fallback during Redis outages.
+- Redis recovery after restarting the service.
+
+During outage testing, repeated product requests averaged approximately 10 ms after the initial connection failure.
+
+The first request with the final configuration took approximately 1.99 seconds.
+
+These measurements describe the local development environment and are not production performance guarantees.
 
 ## Stop the Stack
 
