@@ -9,6 +9,6 @@
     <Project Path="tests/OrderManagement.IntegrationTests/OrderManagement.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/tests/OrderManagement.UnitTests/">
-    <Project Path="tests/OrderManagement.UnitTests/OrderManagement.UnitTest.csproj" />
+    <Project Path="tests/OrderManagement.UnitTests/OrderManagement.UnitTests.csproj" />
   </Folder>
 </Solution>
