@@ -109,7 +109,7 @@ public sealed class ProductTest
         product.DecreaseStock(3);
 
         // Assert
-        Assert.Equal(8, product.StockQuantity);
+        Assert.Equal(7, product.StockQuantity);
     }
 
     [Fact]
